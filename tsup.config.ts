@@ -3,7 +3,7 @@ import { defineConfig } from 'tsup';
 
 const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
 
-export default defineConfig({
+export default defineConfig([{
   entry: ['src/index.ts', 'src/react.ts'],
   format: ['esm', 'cjs'],
   dts: true,
@@ -15,4 +15,14 @@ export default defineConfig({
   target: 'es2020',
   external: ['react'],
   define: { __ZS_VERSION__: JSON.stringify(version) },
-});
+}, {
+  // The Vite plugin runs in Node at build time; it shares nothing with the
+  // browser code.
+  entry: ['src/vite.ts'],
+  format: ['esm', 'cjs'],
+  dts: true,
+  sourcemap: true,
+  platform: 'node',
+  target: 'node20',
+  external: ['vite'],
+}]);

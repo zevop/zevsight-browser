@@ -16,7 +16,9 @@
     "error tracking",
     "browser",
     "react",
-    "observability"
+    "observability",
+    "vite",
+    "source maps"
   ],
   "type": "module",
   "main": "./dist/index.cjs",
@@ -43,6 +45,16 @@
         "default": "./dist/react.cjs"
       }
     },
+    "./vite": {
+      "import": {
+        "types": "./dist/vite.d.ts",
+        "default": "./dist/vite.js"
+      },
+      "require": {
+        "types": "./dist/vite.d.cts",
+        "default": "./dist/vite.cjs"
+      }
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -59,10 +71,14 @@
     "prepublishOnly": "npm run build"
   },
   "peerDependencies": {
-    "react": ">=17"
+    "react": ">=17",
+    "vite": ">=5"
   },
   "peerDependenciesMeta": {
     "react": {
+      "optional": true
+    },
+    "vite": {
       "optional": true
     }
   },
@@ -76,6 +92,7 @@
     "react-dom": "^19.0.0",
     "tsup": "^8.5.0",
     "typescript": "~5.9.0",
+    "vite": "^7.3.8",
     "vitest": "^3.2.0"
   },
   "publishConfig": {

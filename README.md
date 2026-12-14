@@ -102,6 +102,30 @@ Add your own with `addBreadcrumb({ category: 'cart', message: 'Coupon applied' }
 | `maxErrorsPerMinute` | `30` | Stops an error loop from flooding your quota |
 | `enabled` | `true` | `false` to capture nothing, for example in development |
 
+## Readable stack traces (source maps)
+
+A production build is minified, so its stack says `at o (index-D1xQ2aZk.js:1:47)`. Upload the build's source maps and ZevSight shows the original file, function and line, with the code around it, and groups the error by it, so the same bug stays one issue across deploys.
+
+With Vite, add the plugin:
+
+```ts
+// vite.config.ts
+import { zevSight } from '@zevsight/browser/vite';
+
+export default defineConfig({
+  plugins: [react(), zevSight()],
+});
+```
+
+On each production build it makes hidden source maps (not referenced by your files), uploads them for the release, and deletes them from the output so they are never deployed. It needs two things in the build environment:
+
+- `ZEVSIGHT_INGEST_KEY`: an ingest token (`zsi_…`) of the same project, kept as a CI secret. Never the client key: that one ships in the page.
+- The release: the plugin uses the commit your CI builds (Vercel, GitHub Actions, Cloudflare Pages, Netlify) or `ZEVSIGHT_RELEASE`. Pass the same value to `init({ release })`, for example `process.env.VERCEL_GIT_COMMIT_SHA` through Vite's `define`.
+
+Without a key it warns, uploads nothing and still removes the maps. Options: `release`, `dist`, `ingestKey`, `endpoint`, `deleteAfterUpload` (default `true`), `failOnError` (default `false`), `disabled`.
+
+Other bundlers: build with source maps, then run `zevsight sourcemaps upload dist --release <release> --delete` from [the CLI](https://docs.zevsight.com/tools/cli) before deploying. Errors that arrive before their maps are uploaded stay minified.
+
 ## Privacy
 
 Page URLs and request URLs are sent without their query string or fragment. Request and response bodies, headers, cookies, form values and clicked text are never read. The user is only what you pass to `setUser`. Use `beforeSend` to remove anything else.
