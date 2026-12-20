@@ -127,6 +127,22 @@ Without a key it warns, uploads nothing and still removes the maps. Options: `re
 
 Other bundlers: build with source maps, then run `zevsight sourcemaps upload dist --release <release> --delete` from [the CLI](https://docs.zevsight.com/tools/cli) before deploying. Errors that arrive before their maps are uploaded stay minified.
 
+## Content Security Policy
+
+If your site sends a `Content-Security-Policy` header, add `https://ingest.zevsight.com` to its `connect-src`:
+
+```
+connect-src 'self' https://ingest.zevsight.com
+```
+
+Without it the browser blocks every report and nothing appears in ZevSight. The browser console then shows a `connect-src` error. If you set `endpoint`, allow that address instead.
+
+To check, run this in the browser console on your live site. The error appears in ZevSight within a few seconds:
+
+```js
+setTimeout(() => { throw new Error('ZevSight check') });
+```
+
 ## Privacy
 
 Page URLs and request URLs are sent without their query string or fragment. Request and response bodies, headers, cookies, form values and clicked text are never read. The user is only what you pass to `setUser`.
