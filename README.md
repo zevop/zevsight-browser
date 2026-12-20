@@ -2,7 +2,7 @@
 
 Errors, crashes and logs from the browser to [ZevSight](https://zevsight.com). Errors are grouped into issues on each service's **Errors** tab, with the stack, the release, the user, and what happened just before.
 
-About 4 kB gzipped. No dependencies. It never throws into your app.
+About 4.5 kB gzipped. No dependencies. It never throws into your app.
 
 ```sh
 npm install @zevsight/browser
@@ -81,7 +81,7 @@ The last 50 of these go with each error:
 | `navigation` | From and to path |
 | `ui.click` | The element, like `button#pay.primary` (never its text) |
 | `http` | `fetch` and XHR: method, URL without its query, status, time (never bodies or headers) |
-| `console` | `console.*` messages, cut to 300 characters |
+| `console` | `console.*` messages, cut to 300 characters, without credentials, emails or request payloads |
 
 Add your own with `addBreadcrumb({ category: 'cart', message: 'Coupon applied' })`.
 
@@ -95,6 +95,7 @@ Add your own with `addBreadcrumb({ category: 'cart', message: 'Coupon applied' }
 | `release`, `dist` | | The version running (a git sha or version) |
 | `sampleRate` | `1` | Share of errors sent |
 | `beforeSend(event)` | | Change an event, or return `null` to drop it (scrub data here) |
+| `beforeBreadcrumb(breadcrumb)` | | Change a breadcrumb, or return `null` to drop it |
 | `ignoreErrors` | | Strings or regexes; matching errors are not sent |
 | `inApp(file)` | same origin, not `node_modules` | Which frames are your code |
 | `maxBreadcrumbs` | `50` | At most 100 |
@@ -128,7 +129,9 @@ Other bundlers: build with source maps, then run `zevsight sourcemaps upload dis
 
 ## Privacy
 
-Page URLs and request URLs are sent without their query string or fragment. Request and response bodies, headers, cookies, form values and clicked text are never read. The user is only what you pass to `setUser`. Use `beforeSend` to remove anything else.
+Page URLs and request URLs are sent without their query string or fragment. Request and response bodies, headers, cookies, form values and clicked text are never read. The user is only what you pass to `setUser`.
+
+Console messages, breadcrumbs and error messages are cleaned before they are kept: passwords, tokens, API keys and email addresses are replaced, and a request or response written into an error's message (GraphQL clients do this) is cut. This matches patterns, so it can't know every secret; use `beforeBreadcrumb` and `beforeSend` to remove anything else. Text you send yourself with `captureMessage` and `logger` is sent as you wrote it.
 
 ## Delivery
 

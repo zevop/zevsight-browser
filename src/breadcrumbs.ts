@@ -1,3 +1,4 @@
+import { redact, text } from './redact';
 import type { Breadcrumb } from './types';
 
 type Add = (b: Omit<Breadcrumb, 'ts'>) => void;
@@ -11,16 +12,6 @@ export function bareUrl(u: string): string {
     return x.origin === location.origin ? x.pathname : x.origin + x.pathname;
   } catch {
     return cut(u.split(/[?#]/)[0] ?? '', 200);
-  }
-}
-
-function text(v: unknown): string {
-  if (typeof v === 'string') return v;
-  if (v instanceof Error) return `${v.name}: ${v.message}`;
-  try {
-    return JSON.stringify(v) ?? String(v);
-  } catch {
-    return String(v);
   }
 }
 
@@ -47,7 +38,7 @@ export function console_(add: Add): void {
     if (typeof orig !== 'function') continue;
     console[name] = function (...args: unknown[]) {
       try {
-        add({ category: 'console', level: levels[name], message: cut(args.map(text).join(' ')) });
+        add({ category: 'console', level: levels[name], message: cut(redact(args.map(text).join(' '))) });
       } catch {
         /* never break the app */
       }

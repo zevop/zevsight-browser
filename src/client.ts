@@ -1,4 +1,5 @@
 import * as crumbs from './breadcrumbs';
+import { redact } from './redact';
 import { defaultInApp, toExceptions } from './stack';
 import { Transport } from './transport';
 import type { Breadcrumb, ErrorBody, Level, Options, User, ZevSightEvent } from './types';
@@ -147,6 +148,7 @@ function capture(err: unknown, opts: CaptureOptions = {}, fallbackType?: string)
     }
     const exceptions = toExceptions(err, s.inApp, fallbackType);
     if (ignored(exceptions[0]?.value ?? '')) return;
+    for (const x of exceptions) if (x.value) x.value = redact(x.value);
     if (Math.random() >= s.o.sampleRate || !allowed()) return;
     send(errorEvent({ exceptions }, opts));
   });
@@ -222,10 +224,28 @@ export function setContext(name: string, values: Record<string, string> | null):
   else s.contexts[name] = values;
 }
 
-/** Something that happened, kept for the next error (the last maxBreadcrumbs). */
+let inHook = false;
+
+/**
+ * Something that happened, kept for the next error (the last
+ * maxBreadcrumbs). Credentials and email addresses are removed, then
+ * beforeBreadcrumb may change or drop it.
+ */
 export function addBreadcrumb(b: Omit<Breadcrumb, 'ts'> & { ts?: string }): void {
-  if (!s) return;
-  s.crumbs.push({ ts: new Date().toISOString(), ...b });
+  // inHook: a beforeBreadcrumb that logs must not call itself.
+  if (!s || inHook) return;
+  let crumb: Breadcrumb | null | undefined = { ts: new Date().toISOString(), ...b };
+  if (crumb.message) crumb.message = redact(String(crumb.message));
+  if (crumb.data) crumb.data = Object.fromEntries(Object.entries(crumb.data).map(([k, v]) => [k, redact(String(v))]));
+  const hook = s.o.beforeBreadcrumb;
+  if (hook) {
+    inHook = true;
+    const c = crumb;
+    crumb = safe(() => hook(c)); // a hook that throws drops it
+    inHook = false;
+  }
+  if (!crumb) return;
+  s.crumbs.push(crumb);
   if (s.crumbs.length > s.o.maxBreadcrumbs) s.crumbs.splice(0, s.crumbs.length - s.o.maxBreadcrumbs);
 }
 

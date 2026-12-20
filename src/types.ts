@@ -70,6 +70,8 @@ export interface Options {
   sampleRate?: number;
   /** Change or drop (return null) an event before it is sent. */
   beforeSend?: (event: ZevSightEvent) => ZevSightEvent | null;
+  /** Change or drop (return null) a breadcrumb before it is kept. */
+  beforeBreadcrumb?: (breadcrumb: Breadcrumb) => Breadcrumb | null;
   /** Errors whose message matches are not sent. */
   ignoreErrors?: Array<string | RegExp>;
   /** Which files are your code. Default: same origin, not node_modules. */
